@@ -74,7 +74,7 @@ dialog{border:0;padding:0;margin:0;width:100vw;height:100dvh;max-width:none;max-
 <script>{
 const $=i=>document.getElementById(i),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const LX={C:'Dans ta chambre',X:'Carrousels',E:'Sans parler',P:'À plusieurs'};const inx=(f,s)=>!s||(s==='E'?f.x!=='X'&&(!f.sc||f.sc[0]!=='V'):f.x===s);
-let D,by,view='home',src='',max=24,q='',top=0,cur,tab=0,seq=[],back=0;
+let D,by,view='home',src='',max=24,q='',top=0,tm=20,cur,tab=0,seq=[],back=0;
 let m0=[];try{m0=JSON.parse(localStorage.getItem('fav'))||[]}catch{}const fav=new Set(Array.isArray(m0)?m0:[]);const mf=()=>D.formats.filter(f=>fav.has(f.id)&&!ko[f.id]).length;
 const cpt=()=>{const n=mf();$('fv').textContent='♥ Favoris'+(n?' '+n:'')};const sf=()=>{try{localStorage.setItem('fav',JSON.stringify([...fav]))}catch{dire('Ton navigateur refuse de garder les favoris.')}cpt()};
 const fl=i=>fav.has(i)?'♥ Dans tes favoris':'♡ Ajouter aux favoris';const pf=()=>{for(const t of document.querySelectorAll('[data-fa]')){const y=fav.has(t.dataset.fa);t.setAttribute('aria-pressed',y);if(t.classList.contains('fb'))t.textContent=fl(t.dataset.fa)}};
@@ -96,11 +96,11 @@ const goal=()=>{const m=mois();$('gl').innerHTML=`<h2 style="margin-bottom:22px"
 const map=()=>{const l=D.formats.slice(0,200),X=l.map(f=>f.n[1]),Y=l.map(f=>f.n[2]),p=(v,a)=>4+92*(v-Math.min(...a))/(Math.max(...a)-Math.min(...a));$('mp').innerHTML=l.map(f=>`<button data-o="${E(f.id)}" data-h="${E(f.titre)}" tabindex="-1" aria-label="${E(f.titre)}" style="left:${p(f.n[1],X)}%;top:${100-p(f.n[2],Y)}%"></button>`).join('')+'<em>À tourner d’abord</em>'};
 const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/œ/g,'oe');
 const list=()=>{const w=norm(q).split(/[^a-z0-9]+/).filter(Boolean);return (view==='fav'?[...fav].reverse().map(i=>by[i]).filter(Boolean):D.formats).filter(f=>!ko[f.id]&&(view==='fav'?fav.has(f.id):view==='q'||view==='x'+f.x||view==='xE'&&inx(f,'E')||f.cat===view)&&inx(f,src)&&w.every(x=>f.s.includes(x)))};
-const tops=()=>{$('tp').innerHTML=seg(D.tops.map((x,i)=>[x[0],String(i)]),String(top),'t');$('tr').innerHTML=D.tops[top][1].filter(i=>!ko[i]).slice(0,10).map((i,n)=>card(by[i],n+1)).join('');imgs()};
+const tops=()=>{$('tp').innerHTML=seg(D.tops.map((x,i)=>[x[0]+' '+x[1].filter(i=>!ko[i]).length,String(i)]),String(top),'t');const l=D.tops[top][1].filter(i=>!ko[i]);$('tr').innerHTML=l.slice(0,tm).map((i,n)=>card(by[i],n<10?n+1:0)).join('');$('mt').hidden=l.length<=tm;imgs()};
 const grid=()=>{const l=list();$('sg').innerHTML=view[0]==='x'?'':seg([['Tout',''],...Object.entries(LX).map(x=>[x[1],x[0]])],src,'s');$('g').innerHTML=l.slice(0,max).map(f=>card(f)).join('');$('no').hidden=!!l.length;$('no').textContent=view==='fav'&&!fav.size?'Touche le cœur sur une vidéo : elle arrive ici.':'Rien trouvé.';$('mo').hidden=l.length<=max;imgs()};
 const draw=()=>{$('fv').setAttribute('aria-pressed',view==='fav');
 if(view==='home'){$('m').innerHTML=`<div class="hero w"><span class="halo"><img src="img/axolotl.webp" alt="Flamy"></span><h1>Regarde. Refais.</h1><p>${D.formats.length.toLocaleString('fr')} formats à refaire avec Years.</p><button class="btn" data-rnd style="margin:26px auto 0">Tire une idée au hasard</button></div>
-<section style="padding-top:0"><div class="w"><div class="hd"><h2>Top 10 à tester</h2><div id="tp"></div></div><div class="row" id="tr" aria-label="Top 10"></div></div></section>
+<section style="padding-top:0"><div class="w"><div class="hd"><h2>À tester</h2><div id="tp"></div></div><div class="row" id="tr" aria-label="Vidéos du thème"></div><button class="btn more" id="mt" data-mt>Voir plus</button></div></section>
 <section><div class="w"><div class="hd"><h2>Tu veux tourner comment ?</h2></div><div class="how">${Object.entries(LX).map(([k,n])=>`<button data-v="x${k}"><b>${n}</b><span>${D.formats.filter(f=>inx(f,k)).length}</span></button>`).join('')}</div></div></section>
 <section><div class="w"><div class="hd"><h2>Par sujet</h2></div><div class="cats">${D.rayons.map(r=>`<button class="cat" style="--c:${E(r.c)}" data-v="${E(r.id)}"><span><img src="img/${E(r.img)}.webp" alt=""></span><span>${E(r.n)}</span></button>`).join('')}</div></div></section>
 <section><div class="w"><div class="goal" id="gl"></div></div></section>
@@ -142,7 +142,7 @@ $('d').addEventListener('close',()=>{$('d').innerHTML='';document.documentElemen
 document.addEventListener('keydown',e=>{if($('d').open&&/^Arrow(Left|Right)$/.test(e.key))step(e.key==='ArrowRight'?1:-1)});
 document.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t||!D)return;const a=t.dataset;
 if(a.v)go(a.v);else if(a.o){seq=view==='home'?(a.h?D.formats.map(f=>f.id):D.tops[top][1]):list().map(f=>f.id);show(a.o)}else if('x' in a)$('d').close();else if(a.n)step(+a.n)
-else if(a.t){top=+a.t;tops()}else if('s' in a){src=a.s;max=24;grid()}else if(a.b){tab=+a.b;info()}else if('mo' in a){max+=36;grid()}
+else if(a.t){top=+a.t;tm=20;tops()}else if('mt' in a){tm+=40;tops()}else if('s' in a){src=a.s;max=24;grid()}else if(a.b){tab=+a.b;info()}else if('mo' in a){max+=36;grid()}
 else if(a.fa){const i=a.fa;fav.has(i)?fav.delete(i):fav.add(i);sf();pf();if(!t.classList.contains('fb'))dire(fav.has(i)?'Ajouté à tes favoris.':'Retiré de tes favoris.');if(view==='fav'&&!$('d').open)draw()}
 else if('lk' in a){const u=location.origin+location.pathname+'#f='+[...fav].filter(i=>by[i]).map(encodeURIComponent).join(',');try{if(matchMedia('(pointer:coarse)').matches&&navigator.share)await navigator.share({url:u});else{await navigator.clipboard.writeText(u);dire('Lien copié. Ouvre-le sur ton autre appareil.')}}catch(e){if(e.name!=='AbortError')dire('Copie impossible ici.')}}
 else if('cp' in a||'lg' in a){const x='cp' in a?cur.sc[1].join('\n'):cur.l+'\n\n#years '+tags[cur.cat];try{await navigator.clipboard.writeText(x);t.textContent='Copié'}catch{t.textContent='Copie impossible ici'}}
